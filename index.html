@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a1a2e">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>Velgen Deal Analyzer</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #1a1a2e;
+  color: #e6edf5;
+  min-height: 100dvh;
+  padding: 16px 14px 32px;
+  font-size: 15px;
+}
+.wrap { max-width: 680px; margin: 0 auto; }
+.top {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 8px; margin-bottom: 12px; flex-wrap: wrap;
+}
+h1 { font-size: 1.25em; color: #00d4ff; }
+.controls { display: flex; gap: 8px; align-items: center; }
+.goal {
+  display: flex; align-items: center; gap: 6px;
+  background: #16213e; border: 1px solid #0f3460; border-radius: 8px;
+  padding: 6px 10px; font-size: 0.9em; color: #c8d8ea;
+}
+.goal input {
+  width: 64px; background: #0a0a1a; color: #00e676;
+  border: 1px solid #0f3460; border-radius: 6px; padding: 3px 6px;
+  font-size: 0.95em; font-weight: bold;
+}
+button.small {
+  background: #0f3460; color: #00d4ff; border: 1px solid #00d4ff;
+  border-radius: 8px; padding: 7px 12px; font-size: 0.9em; cursor: pointer;
+}
+.actions {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;
+}
+button.primary {
+  background: linear-gradient(135deg, #00d4ff, #0099cc);
+  color: #000; font-weight: bold; border: none; border-radius: 10px;
+  padding: 13px 12px; font-size: 1em; cursor: pointer;
+}
+button.secondary {
+  background: #16213e; color: #dff1ff; border: 1px solid #00d4ff;
+  font-weight: 600; border-radius: 10px; padding: 13px 12px; font-size: 1em; cursor: pointer;
+}
+textarea {
+  width: 100%; min-height: 82px; background: #16213e; color: #e6edf5;
+  border: 1px solid #0f3460; border-radius: 10px; padding: 10px 12px;
+  font-size: 0.92em; resize: vertical; margin-bottom: 8px;
+}
+.hint { font-size: 0.82em; color: #8fa1b5; margin-bottom: 10px; }
+#status { font-size: 0.92em; color: #9fb3c8; margin-bottom: 10px; min-height: 1.2em; }
+.loading { display: none; text-align: center; padding: 18px; color: #00d4ff; }
+.spinner {
+  width: 28px; height: 28px; margin: 0 auto 8px;
+  border: 3px solid #0f3460; border-top-color: #00d4ff; border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+#result {
+  display: none; background: #0a0a1a; border: 1px solid #0f3460;
+  border-radius: 12px; padding: 12px;
+}
+.meta {
+  background: #0f3460; color: #dff1ff; padding: 9px 11px; border-radius: 8px;
+  margin-bottom: 10px; font-size: 0.9em; line-height: 1.45;
+}
+.grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px;
+}
+.row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 0; border-bottom: 1px solid #162642; gap: 8px; font-size: 0.92em;
+}
+.pos { color: #00e676; font-weight: bold; }
+.neg { color: #ff5252; font-weight: bold; }
+.bottom-bar {
+  display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px;
+  align-items: center; margin-top: 10px;
+}
+.bid {
+  background: #16213e; border: 1px solid #0f3460; border-radius: 8px;
+  padding: 9px 10px; font-size: 0.9em; line-height: 1.35;
+}
+.bid strong { color: #00d4ff; }
+.verdict {
+  padding: 10px; border-radius: 8px; text-align: center;
+  font-weight: bold; font-size: 1.05em;
+}
+.ok { background: rgba(0,230,118,0.15); color: #00e676; border: 1px solid #00e676; }
+.mid { background: rgba(255,200,0,0.15); color: #ffc800; border: 1px solid #ffc800; }
+.bad { background: rgba(255,82,82,0.15); color: #ff5252; border: 1px solid #ff5252; }
+.rule-note { margin-top: 8px; text-align: center; color: #8fa1b5; font-size: 0.82em; }
+.reason { margin-top: 8px; color: #a7bacf; font-size: 0.88em; line-height: 1.4; font-style: italic; }
+@media (max-width: 520px) {
+  .grid, .bottom-bar { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Velgen Deal Analyzer</h1>
+    <div class="controls">
+      <label class="goal">Doel € <input type="number" id="goalInput" value="80" min="0" step="10"></label>
+      <button class="small" id="btnKey">Key</button>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="btnPhoto">📷 Screenshot / foto</button>
+    <button class="secondary" id="btnText">📝 Analyseer tekst</button>
+  </div>
+  <input type="file" id="fileInput" accept="image/*" style="display:none">
+
+  <textarea id="textInput" placeholder="Plak hier advertentietekst van 2dehands.be (of gebruik Screenshot / foto)..."></textarea>
+  <div class="hint">Vertrekpunt: Leopoldsburg (€0,10/km heen &amp; terug) • ≤30 km: ≥€50 of 30% ROI • &gt;30 km: ≥€100 of 50% ROI</div>
+
+  <div id="status">Klaar voor foto of tekst.</div>
+  <div class="loading" id="loading"><div class="spinner"></div>Analyseren...</div>
+
+  <div id="result">
+    <div class="meta" id="meta"></div>
+    <div class="grid">
+      <div class="row"><span>Inkoopprijs</span><strong id="inkoop"></strong></div>
+      <div class="row"><span>Verkoopwaarde</span><strong id="verkoop" style="color:#00d4ff"></strong></div>
+      <div class="row"><span>Reisvergoeding</span><strong id="reis" style="color:#ff9800"></strong></div>
+      <div class="row"><span>Range</span><strong id="verkoopRange" style="color:#7cc6fe"></strong></div>
+      <div class="row"><span>Totale kosten</span><strong id="totaleKosten" style="color:#ffd166"></strong></div>
+      <div class="row"><span>Winst / ROI</span><span><strong id="winst"></strong> (<strong id="roi"></strong>)</span></div>
+    </div>
+    <div class="bottom-bar">
+      <div class="bid" id="bidBox"></div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+    <div class="rule-note" id="ruleNote"></div>
+    <div class="reason" id="reason"></div>
+  </div>
+</div>
+
+<script>
+const MODEL = "gemini-3.5-flash-lite";
+const KM_TARIEF = 0.10;
+const KEY_STORAGE = "velgen_pwa_api_key";
+const GOAL_STORAGE = "velgen_pwa_goal";
+
+let apiKey = localStorage.getItem(KEY_STORAGE) || "";
+let lastResult = null;
+
+const goalInput = document.getElementById("goalInput");
+const textInput = document.getElementById("textInput");
+const fileInput = document.getElementById("fileInput");
+const statusEl = document.getElementById("status");
+const loadingEl = document.getElementById("loading");
+const resultEl = document.getElementById("result");
+
+const savedGoal = localStorage.getItem(GOAL_STORAGE);
+if (savedGoal !== null) goalInput.value = savedGoal;
+
+function floorTo5(v) { return Math.max(0, Math.floor(v / 5) * 5); }
+
+function ensureKey(force = false) {
+  if (!apiKey || force) {
+    const val = prompt("Voer je Gemini API-key in:", apiKey);
+    if (val && val.trim()) {
+      apiKey = val.trim();
+      localStorage.setItem(KEY_STORAGE, apiKey);
+    }
+  }
+  return Boolean(apiKey);
+}
+
+function buildPrompt(text, hasImage) {
+  const sourceBlock = text
+    ? `Advertentietekst:\n${text.slice(0, 5000)}`
+    : "(geen tekst; beoordeel de bijgevoegde screenshot/foto)";
+
+  return `Je bent een nuchtere taxateur voor tweedehands autovelgen en banden in België en Nederland (2dehands.be / Marktplaats).
+Bepaal eerst ONAFHANKELIJK de marktwaarde voor doorverkoop (snelle tot normale verkoopprijs, geen dealerprijs).
+Negeer de vraagprijs VOLLEDIG bij verkoop_laag, verkoop_hoog en realistische_verkoopwaarde; vergelijk die pas in "reasoning".
+
+Weeg expliciet mee:
+1. OEM vs. replica (originele fabrieksvelgen behouden waarde; replica's/onbekend zakken).
+2. Staat en zichtbaarheid${hasImage ? " op de foto" : ""} (stoeprandschade, lak, krom/gelast, onvolledige foto's).
+3. Banden (merk, seizoen, profiel, DOT, TPMS).
+4. Courantheid (16–19 inch, gangbare steek).
+5. Locatie & enkele rijafstand in km vanaf Leopoldsburg (0 indien onbekend).
+
+${sourceBlock}
+
+Geef ALLEEN geldige JSON:
+{
+  "vraagprijs": 0,
+  "locatie": "onbekend",
+  "afstand_enkel_km": 0,
+  "diameter": "onbekend",
+  "gatcirkel": "onbekend",
+  "et": "?",
+  "bandenmaat": "onbekend",
+  "oem_status": "OEM | replica | onbekend",
+  "specs_zekerheid": "zeker | geschat | onbekend",
+  "verkoop_laag": 0,
+  "verkoop_hoog": 0,
+  "realistische_verkoopwaarde": 0,
+  "reasoning": "max 2 zinnen"
+}`;
+}
+
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      const maxW = 1280;
+      if (width > maxW) { height = Math.round(height * maxW / width); width = maxW; }
+      const c = document.createElement("canvas");
+      c.width = width; c.height = height;
+      c.getContext("2d").drawImage(img, 0, 0, width, height);
+      resolve(c.toDataURL("image/jpeg", 0.8).split(",")[1]);
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+
+async function runGemini(parts) {
+  if (!ensureKey(false)) {
+    statusEl.textContent = "Geen API-key ingesteld.";
+    return;
+  }
+  resultEl.style.display = "none";
+  loadingEl.style.display = "block";
+  statusEl.textContent = "Analyseren met Gemini...";
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: { responseMimeType: "application/json" }
+      })
+    });
+    if (!res.ok) throw new Error(`API-fout ${res.status}`);
+    const data = await res.json();
+    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const parsed = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+    lastResult = parsed;
+    renderResult(parsed);
+    statusEl.textContent = "Klaar.";
+  } catch (err) {
+    statusEl.textContent = "Fout: " + err.message;
+  } finally {
+    loadingEl.style.display = "none";
+  }
+}
+
+function renderResult(r) {
+  const inkoop = parseFloat(r.vraagprijs) || 0;
+  const laag = parseFloat(r.verkoop_laag) || 0;
+  const hoog = parseFloat(r.verkoop_hoog) || 0;
+  const verkoop = parseFloat(r.realistische_verkoopwaarde) || (laag && hoog ? (laag + hoog) / 2 : (hoog || laag || 0));
+  const kmEnkel = parseFloat(r.afstand_enkel_km) || 0;
+  const kmTotaal = kmEnkel * 2;
+  const reis = kmTotaal * KM_TARIEF;
+  const totaleKosten = inkoop + reis;
+  const winst = verkoop - totaleKosten;
+  const roi = totaleKosten > 0 ? winst / totaleKosten : 0;
+  const doelwinst = Math.max(0, parseFloat(goalInput.value) || 0);
+
+  const isNear = kmEnkel <= 30;
+  const minWinst = isNear ? 50 : 100;
+  const minRoi = isNear ? 0.30 : 0.50;
+
+  const maxBod = floorTo5(verkoop - reis - doelwinst);
+  const startBod = floorTo5(maxBod * 0.9);
+
+  document.getElementById("meta").innerHTML =
+    `<strong>€${inkoop}</strong> | ${r.diameter}" | ${r.gatcirkel} | ET${r.et} | ${r.oem_status || "onbekend"} (${r.specs_zekerheid || "onbekend"})<br>` +
+    `${r.locatie} (~${kmEnkel} km enkel, ${kmTotaal} km h&amp;t)`;
+
+  document.getElementById("inkoop").textContent = `€${inkoop.toFixed(2)}`;
+  document.getElementById("reis").textContent = `€${reis.toFixed(2)}`;
+  document.getElementById("totaleKosten").textContent = `€${totaleKosten.toFixed(2)}`;
+  document.getElementById("verkoop").textContent = `€${verkoop.toFixed(2)}`;
+  document.getElementById("verkoopRange").textContent = (laag || hoog) ? `€${laag.toFixed(0)} – €${hoog.toFixed(0)}` : "onbekend";
+
+  const wEl = document.getElementById("winst");
+  wEl.textContent = `€${winst.toFixed(2)}`;
+  wEl.className = winst >= 0 ? "pos" : "neg";
+  document.getElementById("roi").textContent = `${(roi * 100).toFixed(1)}%`;
+
+  document.getElementById("bidBox").innerHTML =
+    `Startbod: <strong>€${startBod}</strong><br>Max. bod (€${doelwinst}): <strong>€${maxBod}</strong>`;
+
+  const v = document.getElementById("verdict");
+  if (winst >= minWinst || roi >= minRoi) {
+    v.textContent = "AANTREKKELIJK";
+    v.className = "verdict ok";
+  } else if (winst >= minWinst * 0.5 || roi >= minRoi * 0.5) {
+    v.textContent = "KRAP";
+    v.className = "verdict mid";
+  } else {
+    v.textContent = "TE DUUR";
+    v.className = "verdict bad";
+  }
+
+  document.getElementById("ruleNote").textContent = isNear
+    ? "Zone ≤30 km: eis ≥ €50 winst of ≥ 30% ROI"
+    : "Zone >30 km: eis ≥ €100 winst of ≥ 50% ROI";
+  document.getElementById("reason").textContent = r.reasoning || "";
+  resultEl.style.display = "block";
+}
+
+document.getElementById("btnKey").onclick = () => {
+  ensureKey(true);
+  if (apiKey) statusEl.textContent = "API-key opgeslagen.";
+};
+
+goalInput.onchange = () => {
+  localStorage.setItem(GOAL_STORAGE, goalInput.value);
+  if (lastResult) renderResult(lastResult);
+};
+
+document.getElementById("btnPhoto").onclick = () => fileInput.click();
+fileInput.onchange = async () => {
+  const file = fileInput.files?.[0];
+  if (!file) return;
+  const base64 = await compressImage(file);
+  const extraText = textInput.value.trim();
+  runGemini([
+    { text: buildPrompt(extraText, true) },
+    { inline_data: { mime_type: "image/jpeg", data: base64 } }
+  ]);
+  fileInput.value = "";
+};
+
+document.getElementById("btnText").onclick = () => {
+  const t = textInput.value.trim();
+  if (t.length < 20) {
+    statusEl.textContent = "Plak eerst advertentietekst of kies een screenshot.";
+    return;
+  }
+  runGemini([{ text: buildPrompt(t, false) }]);
+};
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>
