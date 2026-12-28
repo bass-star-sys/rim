@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>Velgen Deal Analyzer</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  width: 640px;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #1a1a2e;
+  color: #e6edf5;
+  padding: 14px 16px;
+  font-size: 14px;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+h1 { font-size: 1.2em; color: #00d4ff; }
+.controls { display: flex; gap: 8px; align-items: center; }
+.goal {
+  display: flex; align-items: center; gap: 6px;
+  background: #16213e; border: 1px solid #0f3460; border-radius: 6px;
+  padding: 4px 8px; font-size: 0.9em; color: #c8d8ea;
+}
+.goal input {
+  width: 64px; background: #0a0a1a; color: #00e676;
+  border: 1px solid #0f3460; border-radius: 4px; padding: 2px 6px;
+  font-size: 0.95em; font-weight: bold;
+}
+button.small {
+  background: #0f3460; color: #00d4ff; border: 1px solid #00d4ff;
+  border-radius: 6px; padding: 5px 10px; font-size: 0.9em; cursor: pointer;
+}
+.action-row {
+  display: flex; gap: 10px; align-items: center; margin-bottom: 8px;
+}
+button.primary {
+  background: linear-gradient(135deg, #00d4ff, #0099cc);
+  color: #000; font-weight: bold; border: none; border-radius: 8px;
+  padding: 10px 16px; cursor: pointer; font-size: 1em; white-space: nowrap;
+}
+#status { font-size: 0.9em; color: #9fb3c8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#result {
+  display: none; background: #0a0a1a;
+  border: 1px solid #0f3460; border-radius: 10px; padding: 12px;
+}
+.meta {
+  background: #0f3460; color: #dff1ff; padding: 8px 10px; border-radius: 6px;
+  margin-bottom: 10px; line-height: 1.4; font-size: 0.92em;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
+}
+.row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 5px 0; border-bottom: 1px solid #162642; gap: 8px;
+}
+.pos { color: #00e676; font-weight: bold; }
+.neg { color: #ff5252; font-weight: bold; }
+.bottom-bar {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+}
+.bid {
+  background: #16213e; border: 1px solid #0f3460;
+  border-radius: 6px; padding: 8px 10px; font-size: 0.92em; line-height: 1.35;
+}
+.bid strong { color: #00d4ff; }
+.verdict {
+  padding: 9px 10px; border-radius: 6px;
+  text-align: center; font-weight: bold; font-size: 1.08em;
+}
+.ok { background: rgba(0,230,118,0.15); color: #00e676; border: 1px solid #00e676; }
+.mid { background: rgba(255,200,0,0.15); color: #ffc800; border: 1px solid #ffc800; }
+.bad { background: rgba(255,82,82,0.15); color: #ff5252; border: 1px solid #ff5252; }
+.reason {
+  margin-top: 8px; color: #a7bacf; font-size: 0.88em; line-height: 1.35;
+  font-style: italic;
+}
+</style>
+</head>
+<body>
+  <div class="top">
+    <h1>Velgen Deal Analyzer</h1>
+    <div class="controls">
+      <label class="goal">Doel € <input type="number" id="goalInput" value="80" min="0" step="10"></label>
+      <button class="small" id="btnKey">Key</button>
+    </div>
+  </div>
+  <div class="action-row">
+    <button class="primary" id="btnAnalyze">Analyseer actieve tab</button>
+    <div id="status">Klaar voor klik of sneltoets.</div>
+  </div>
+  <div id="result">
+    <div class="meta" id="meta"></div>
+    <div class="grid">
+      <div class="row"><span>Inkoopprijs</span><strong id="inkoop"></strong></div>
+      <div class="row"><span>Verkoopwaarde</span><strong id="verkoop" style="color:#00d4ff"></strong></div>
+      <div class="row"><span>Reisvergoeding</span><strong id="reis" style="color:#ff9800"></strong></div>
+      <div class="row"><span>Range (laag – hoog)</span><strong id="verkoopRange" style="color:#7cc6fe"></strong></div>
+      <div class="row"><span>Totale kosten</span><strong id="totaleKosten" style="color:#ffd166"></strong></div>
+      <div class="row"><span>Winst / ROI</span><span><strong id="winst"></strong> (<strong id="roi"></strong>)</span></div>
+    </div>
+    <div class="bottom-bar">
+      <div class="bid" id="bidBox"></div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+    <div class="reason" id="reason"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
